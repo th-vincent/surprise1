@@ -205,7 +205,7 @@ function handleSlap(who) {
     recordWin(who, result.won);
     flyPile($("pile"), deckOf(who)); // avant render(), tant que le tas est encore affiché
     sounds.slap();
-    if (who === "computer") showToast("noob", "noob");
+    if (who === "computer") showToast("hihi", "noob");
   } else {
     stats.misses[who]++;
     sounds.miss();
