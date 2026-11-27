@@ -89,8 +89,20 @@ function endGame(reason) {
   render();
 }
 
+// Fin de partie automatique : celui qui doit poser n'a plus de cartes.
+// S'il y a une combinaison sur le tas, on attend : une frappe peut encore tout changer.
+function checkEnd() {
+  if (gameOver || !state.turn || getSlapType(state.pile) !== null) return false;
+  if (state.hands[state.turn].length > 0) return false;
+  endGame(state.turn === "player"
+    ? "tu n'as plus de cartes, tu perds."
+    : `${BOT.name} n'a plus de cartes, tu gagnes !`);
+  return true;
+}
+
 function scheduleBotTurn() {
   clearTimeout(botPlayTimer);
+  if (checkEnd()) return;
   if (gameOver || state.turn !== "computer") return;
   if (getSlapType(state.pile) !== null) return; // une combinaison est sur le tas : le bot attend de taper
   botPlayTimer = setTimeout(() => {
@@ -165,12 +177,13 @@ function playerPlay() {
 // ---------- Commandes ----------
 
 document.addEventListener("keydown", (e) => {
+  if (e.code !== "Enter" && e.code !== "Space") return;
+  e.preventDefault();
+  if (e.repeat) return; // touche maintenue enfoncée : on ne compte qu'un seul appui
   if (e.code === "Enter") {
-    e.preventDefault();
-    playerPlay();
-  }
-  if (e.code === "Space") {
-    e.preventDefault();
+    if (gameOver) restart();
+    else playerPlay();
+  } else {
     handleSlap("player");
   }
 });
@@ -180,7 +193,21 @@ $("play-btn").addEventListener("click", (e) => {
   playerPlay();
 });
 
-$("restart-btn").addEventListener("click", () => location.reload());
+// Nouvelle partie sans recharger la page : le mode et les options sont conservés
+function restart() {
+  clearTimeout(botPlayTimer);
+  clearTimeout(botSlapTimer);
+  clearTimeout(collectTimer);
+  Object.assign(state, newGame());
+  gameOver = false;
+  say("Pose ta carte pour commencer.");
+  render();
+}
+
+$("restart-btn").addEventListener("click", (e) => {
+  e.currentTarget.blur();
+  restart();
+});
 
 $("suit-mode").addEventListener("change", (e) => {
   settings.sameSuit = e.target.checked;

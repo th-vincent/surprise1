@@ -2,7 +2,7 @@
 
 Un jeu de bataille corse jouable dans le navigateur, en solo contre l'ordinateur (Theotime). Aucune installation : il suffit d'ouvrir le lien.
 
-**Jouer : https://th-vincent.github.io/bataille-corse/
+**Jouer :** https://th-vincent.github.io/surprise1/
 
 ## Commandes
 
