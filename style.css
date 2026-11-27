@@ -25,10 +25,14 @@ main {
 h2 { margin: 0; font-size: 1.1rem; opacity: 0.85; }
 
 
+/* Taille des cartes : elle suit la hauteur de la fenêtre pour que tout le jeu tienne
+   sans barre de défilement. Le reste de la page (textes, marges) prend environ 360px,
+   et les 3 rangées de cartes (2 paquets à 80 % + le tas) font 2,6 hauteurs de carte, soit 3,9 largeurs. */
 :root {
-  --w: 130px;    /* largeur d'une carte */
-  --h: 195px;    /* hauteur d'une carte */
-  --step: 65px;  /* décalage entre deux cartes */
+  --w: clamp(64px, calc((100vh - 360px) / 3.9), 130px);   /* largeur d'une carte */
+  --w: clamp(64px, calc((100dvh - 360px) / 3.9), 130px);  /* dvh : tient compte des barres du navigateur sur téléphone */
+  --h: calc(var(--w) * 1.5);                               /* hauteur d'une carte */
+  --step: calc(var(--w) / 2);                              /* décalage entre deux cartes du tas */
 }
 
 #pile-area {
@@ -111,7 +115,7 @@ h2 { margin: 0; font-size: 1.1rem; opacity: 0.85; }
 
 /* Écrans étroits (téléphone) : cartes plus petites */
 @media (max-width: 480px) {
-    :root { --w: 90px; --h: 135px; --step: 42px; }
+  :root { --w: clamp(64px, calc((100dvh - 360px) / 3.9), 90px); }
   #pile-number { font-size: 2.6rem; }
 }
 
