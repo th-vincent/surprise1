@@ -27,10 +27,11 @@ h2 { margin: 0; font-size: 1.1rem; opacity: 0.85; }
 
 /* Taille des cartes : elle suit la hauteur de la fenêtre pour que tout le jeu tienne
    sans barre de défilement. Le reste de la page (textes, marges) prend environ 360px,
-   et les 3 rangées de cartes (2 paquets à 80 % + le tas) font 2,6 hauteurs de carte, soit 3,9 largeurs. */
+   et les 3 rangées de cartes (2 paquets à 80 % + le tas) font 2,6 hauteurs de carte, soit 3,9 largeurs.
+   En largeur, le tas (2,5 largeurs de carte) + le compteur à côté (~136px) doivent tenir dans l'écran. */
 :root {
-  --w: clamp(64px, calc((100vh - 360px) / 3.9), 130px);   /* largeur d'une carte */
-  --w: clamp(64px, calc((100dvh - 360px) / 3.9), 130px);  /* dvh : tient compte des barres du navigateur sur téléphone */
+  --w: clamp(64px, min((100vh - 360px) / 3.9, (100vw - 136px) / 2.5), 130px);   /* largeur d'une carte */
+  --w: clamp(64px, min((100dvh - 360px) / 3.9, (100vw - 136px) / 2.5), 130px);  /* dvh : tient compte des barres du navigateur sur téléphone */
   --h: calc(var(--w) * 1.5);                               /* hauteur d'une carte */
   --step: calc(var(--w) / 2);                              /* décalage entre deux cartes du tas */
 }
@@ -113,9 +114,8 @@ h2 { margin: 0; font-size: 1.1rem; opacity: 0.85; }
 .face-emoji { font-size: calc(var(--w) * 0.36); line-height: 1; }
 .face-name { font-size: calc(var(--w) * 0.085); font-weight: 700; }
 
-/* Écrans étroits (téléphone) : cartes plus petites */
+/* Écrans étroits (téléphone) : compteur du tas plus petit */
 @media (max-width: 480px) {
-  :root { --w: clamp(64px, calc((100dvh - 360px) / 3.9), 90px); }
   #pile-number { font-size: 2.6rem; }
 }
 
@@ -191,7 +191,10 @@ button.deck {
   cursor: pointer;
   transition: transform 0.1s, box-shadow 0.1s;
 }
-button.deck:hover:not(:disabled) { transform: translateY(-4px); }
+/* Survol uniquement avec une souris : sur téléphone l'effet resterait "collé" après un toucher */
+@media (hover: hover) {
+  button.deck:hover:not(:disabled) { transform: translateY(-4px); }
+}
 button.deck:active:not(:disabled) {
   transform: translateY(2px);
   box-shadow:
@@ -395,3 +398,33 @@ button.deck:disabled { opacity: 0.7; cursor: not-allowed; }
 
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes pop-in  { from { opacity: 0; transform: scale(0.8); } }
+
+/* ---------- Téléphone / tablette ---------- */
+
+/* Pas de zoom au double toucher, pas de surlignage bleu, pas de sélection de texte en tapant vite */
+html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+main { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* Zone du tas : on peut cliquer / toucher dessus pour taper */
+#table { cursor: pointer; }
+.tap { animation: tap 0.15s ease-out; }
+@keyframes tap { 50% { scale: 0.96; } }
+
+/* Consignes : version souris/clavier ou version tactile selon l'appareil */
+.on-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .on-touch { display: inline; }
+  .on-desktop { display: none; }
+  #slap-hint { font-weight: 700; color: #ffd32a; }
+}
+
+/* Petits téléphones : boutons du haut plus compacts pour qu'ils ne se touchent pas */
+@media (max-width: 400px) {
+  #mode-picker > label { display: none; }
+  #mode-picker, #suit-toggle { padding: 4px 8px; font-size: 0.85rem; }
+}
+
+/* Écrans bas : on resserre les espaces pour garder de la place aux cartes */
+@media (max-height: 700px) {
+  main { padding-top: 48px; padding-bottom: 12px; gap: 8px; }
+}

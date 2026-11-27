@@ -246,8 +246,21 @@ function restart() {
 
 // ---------- Commandes ----------
 
-// Le son ne peut démarrer qu'après une action du joueur
-document.addEventListener("pointerdown", unlockAudio);
+// Le son ne peut démarrer qu'après une action du joueur.
+// Sur iPhone, seuls le relâchement du doigt (pointerup / touchend) comptent.
+for (const type of ["pointerdown", "pointerup", "touchend"]) {
+  document.addEventListener(type, unlockAudio);
+}
+
+// Toucher (ou cliquer) le tas = taper. On réagit dès l'appui du doigt, sans attendre
+// qu'il se relève : chaque milliseconde compte contre Theotime.
+$("table").addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "mouse" && e.button !== 0) return; // clic gauche seulement
+  e.preventDefault(); // évite la sélection de texte et le zoom
+  pulse($("pile-area"), "tap");
+  handleSlap("player");
+});
+$("table").addEventListener("contextmenu", (e) => e.preventDefault()); // pas de menu sur appui long
 
 document.addEventListener("keydown", (e) => {
   if (e.code !== "Enter" && e.code !== "Space") return;

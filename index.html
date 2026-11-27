@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1b5e3a">
 <title>Bataille corse</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -43,11 +44,11 @@
 <button id="play-btn" class="deck" aria-label="Poser une carte">
 <span class="deck-count" id="player-count">26</span>
 </button>
-<small class="deck-hint">Clique pour poser (Entrée)</small>
+<small class="deck-hint"><span class="on-desktop">Clique pour poser (Entrée)</span><span class="on-touch">Touche ton paquet pour poser</span></small>
 </div>
 </section>
 
-<p id="slap-hint">Pour taper sur le tas : barre espace</p>
+<p id="slap-hint"><span class="on-desktop">Pour taper sur le tas : barre espace (ou clic sur le tas)</span><span class="on-touch">Pour taper : touche le tas !</span></p>
 
 </main>
 

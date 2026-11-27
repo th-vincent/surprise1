@@ -1,13 +1,15 @@
 # Bataille corse
 
-Un jeu de bataille corse jouable dans le navigateur, en solo contre l'ordinateur (Theotime). Aucune installation : il suffit d'ouvrir le lien.
+Un jeu de bataille corse jouable dans le navigateur, sur ordinateur ou sur téléphone, en solo contre l'ordinateur (Theotime). Aucune installation : il suffit d'ouvrir le lien.
 
 **Jouer :** https://th-vincent.github.io/surprise1/
 
 ## Commandes
 
-- **Cliquer sur ton paquet** (ou touche `Entrée`) : poser une carte sur le tas.
-- **Barre espace** : taper sur le tas.
+| Action | Ordinateur | Téléphone |
+|--------|------------|-----------|
+| Poser une carte | clic sur ton paquet ou `Entrée` | toucher ton paquet |
+| Taper sur le tas | `Espace` ou clic sur le tas | toucher le tas |
 
 ## Règles
 
@@ -79,5 +81,5 @@ Le site est hébergé gratuitement avec **GitHub Pages** (*Settings > Pages*, br
 
 ## Limites connues
 
-- Le jeu se joue au clavier (la frappe se fait à la barre espace) : il n'est pas adapté aux téléphones et tablettes.
+- Sur téléphone, le jeu est prévu pour être tenu à la verticale : à l'horizontale, il faut faire défiler la page.
 - La fin de partie est simplifiée : un joueur sans carte perd tout de suite, sans pouvoir revenir en gagnant une frappe.
