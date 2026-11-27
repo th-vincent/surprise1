@@ -48,6 +48,9 @@ Celui qui n'a plus de cartes à poser perd.
 
 - **Mode (en haut à gauche)** : règle la vitesse de frappe de Theotime, de *Facile* (il met 1 à 2 secondes à réagir) à *Impossible* (il tape quasi instantanément).
 - **3 symboles (en haut à droite)** : active ou désactive la règle des trois mêmes symboles d'affilée.
+- **Son (en bas à droite)** : coupe ou remet les bruitages. Le choix est retenu par le navigateur.
+
+Theotime n'est pas infaillible : de temps en temps, il tape alors qu'il n'y a rien (souvent en *Facile*, jamais en *Impossible*). À la fin de la partie, un écran récapitule les frappes réussies, les frappes à tort et le plus gros tas ramassé par chacun.
 
 ## Lancer le projet en local
 
@@ -58,13 +61,15 @@ Le jeu utilise des modules JavaScript, qui ne fonctionnent pas en ouvrant `index
 ```
 index.html   page du jeu
 style.css    mise en page, cartes, animations
-game.js      boucle de partie, bot, commandes, affichage
+game.js      boucle de partie, bot, commandes, affichage, écran de fin
 state.js     état de la partie (mains, tas, tours, figures)
 rules.js     règles de frappe
 cards.js     création, mélange et distribution du paquet
 cardview.js  dessin des cartes
 faces.js     personnages des figures
 bot.js       réglages et niveaux de difficulté du bot
+sound.js     bruitages (générés par le navigateur, sans fichier audio)
+effects.js   animations des cartes et des paquets
 settings.js  options modifiables en cours de partie
 ```
 

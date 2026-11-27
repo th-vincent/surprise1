@@ -22,7 +22,7 @@
 
 <section class="side">
 <h2 id="bot-name">Theotime</h2>
-<div class="deck"><span class="deck-count" id="computer-count">26</span></div>
+<div class="deck" id="computer-deck"><span class="deck-count" id="computer-count">26</span></div>
 </section>
 
 <section id="table">
@@ -39,7 +39,7 @@
 
 <section class="side player-side">
 <div class="player-deck">
-<h2>Toi</h2>
+<h2>Lolo</h2>
 <button id="play-btn" class="deck" aria-label="Poser une carte">
 <span class="deck-count" id="player-count">26</span>
 </button>
@@ -49,8 +49,20 @@
 
 <p id="slap-hint">Pour taper sur le tas : barre espace</p>
 
-<button id="restart-btn" hidden>Rejouer</button>
 </main>
+
+<button id="mute-btn" aria-label="Couper le son">🔊</button>
+
+<div id="end-screen" hidden>
+<div id="end-card" class="end-card">
+<h1 id="end-title"></h1>
+<p id="end-reason"></p>
+<table id="end-stats" class="end-stats"></table>
+<p id="end-meta" class="end-meta"></p>
+<button id="restart-btn">Rejouer</button>
+<small class="end-hint">ou touche Entrée</small>
+</div>
+</div>
 <div id="toast"></div>
 <script type="module" src="game.js"></script>
 </body>

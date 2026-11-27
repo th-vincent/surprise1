@@ -292,3 +292,102 @@ button.deck:disabled { opacity: 0.7; cursor: not-allowed; }
 }
 #suit-toggle input:checked + .switch { background: #2ecc71; }
 #suit-toggle input:checked + .switch::after { transform: translateX(18px); }
+/* ---------- Animations ---------- */
+
+/* Copie du tas qui s'envole vers le gagnant (voir effects.js) */
+.pile-ghost { position: fixed; z-index: 90; pointer-events: none; }
+
+/* Paquet qui tremble (frappe à tort) ou qui grossit un instant (cartes gagnées).
+   On utilise translate / scale, pas transform, pour ne pas gêner l'effet de survol du paquet. */
+.shake { animation: shake 0.4s; }
+.bump  { animation: bump 0.35s ease-out; }
+
+@keyframes shake {
+  0%, 100% { translate: 0; }
+  20% { translate: -9px; }
+  40% { translate: 9px; }
+  60% { translate: -6px; }
+  80% { translate: 6px; }
+}
+@keyframes bump {
+  50% { scale: 1.12; }
+}
+
+#toast.rate { color: #7bed9f; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shake, .bump { animation: none; }
+}
+
+/* ---------- Bouton du son ---------- */
+#mute-btn {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  z-index: 50;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+/* ---------- Écran de fin ---------- */
+#end-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.55);
+  animation: fade-in 0.3s ease-out;
+}
+#end-screen[hidden] { display: none; }
+
+.end-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 24px 20px 18px;
+  border-radius: 18px;
+  background: #14472c;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  animation: pop-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.end-card h1 { margin: 0 0 4px; font-size: 2.6rem; font-weight: 900; }
+.end-card.win h1  { color: #ffd32a; }
+.end-card.lose h1 { color: #ff8a80; }
+#end-reason { margin: 0 0 18px; opacity: 0.85; }
+
+.end-stats {
+  width: 100%;
+  margin-bottom: 12px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.end-stats th { padding: 0 4px 6px; font-size: 0.8rem; font-weight: 600; opacity: 0.7; }
+.end-stats td { padding: 7px 4px; font-weight: 700; }
+.end-stats td:first-child { text-align: left; font-weight: 500; }
+.end-stats tr + tr td { border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.end-meta { margin: 0 0 18px; font-size: 0.9rem; opacity: 0.75; }
+
+#restart-btn {
+  padding: 10px 32px;
+  border: none;
+  border-radius: 999px;
+  background: #ffd32a;
+  color: #222;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+#restart-btn:hover { filter: brightness(1.08); }
+.end-hint { display: block; margin-top: 8px; opacity: 0.6; }
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop-in  { from { opacity: 0; transform: scale(0.8); } }

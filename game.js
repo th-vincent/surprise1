@@ -1,12 +1,15 @@
 import { newGame, playCard, collectPile, slap } from "./state.js";
-import { getSlapType } from "./rules.js";
+import { getSlapType, figureCost } from "./rules.js";
 import { BOT, randomBetween, DIFFICULTIES, DEFAULT_DIFFICULTY, setDifficulty } from "./bot.js";
 import { cardFaceHTML } from "./cardview.js";
 import { settings } from "./settings.js";
+import { sounds, unlockAudio, isMuted, setMuted } from "./sound.js";
+import { dealIn, flyPile, pulse } from "./effects.js";
 
 const COLLECT_DELAY = 1500; // temps (ms) pour taper avant le ramassage du tas
 
 const state = newGame();
+let stats = newStats();
 let botPlayTimer = null;
 let botSlapTimer = null;
 let collectTimer = null;
@@ -14,6 +17,7 @@ let gameOver = false;
 
 const $ = (id) => document.getElementById(id);
 const nameOf = (who) => (who === "player" ? "Tu" : BOT.name);
+const deckOf = (who) => $(who === "player" ? "play-btn" : "computer-deck");
 
 $("bot-name").textContent = BOT.name;
 
@@ -38,9 +42,23 @@ function showToast(text, kind) {
   el.className = `show ${kind}`;
 }
 
+// ---------- Statistiques de la partie (affichées à la fin) ----------
+
+function newStats() {
+  return {
+    slaps: { player: 0, computer: 0 },    // frappes réussies
+    misses: { player: 0, computer: 0 },   // frappes à tort
+    biggest: { player: 0, computer: 0 },  // plus gros tas ramassé
+    played: 0,                            // cartes posées
+    start: Date.now(),
+  };
+}
+
+function recordWin(who, won) {
+  stats.biggest[who] = Math.max(stats.biggest[who], won);
+}
+
 // ---------- Affichage ----------
-
-
 
 function challengeText() {
   if (state.collecting) {
@@ -49,12 +67,10 @@ function challengeText() {
   if (state.challenge) {
     const defender = state.challenge.challenger === "player" ? "computer" : "player";
     const n = state.challenge.remaining;
-        return `${defender === "player" ? "Tu dois" : BOT.name + " doit"} poser encore ${n} carte${n > 1 ? "s" : ""}`;
+    return `${defender === "player" ? "Tu dois" : BOT.name + " doit"} poser encore ${n} carte${n > 1 ? "s" : ""}`;
   }
   return "";
 }
-
-
 
 function render() {
   $("player-count").textContent = state.hands.player.length;
@@ -70,7 +86,7 @@ function render() {
 
   $("challenge-info").textContent = gameOver ? "" : challengeText();
   $("play-btn").disabled = gameOver || state.turn !== "player";
-  $("restart-btn").hidden = !gameOver;
+  $("end-screen").hidden = !gameOver;
 }
 
 function say(text) {
@@ -78,14 +94,36 @@ function say(text) {
   console.log(text);
 }
 
+function showEndScreen(winner, reason) {
+  const win = winner === "player";
+  $("end-card").className = `end-card ${win ? "win" : "lose"}`;
+  $("end-title").textContent = win ? "Victoire !" : "Défaite...";
+  $("end-reason").textContent = reason;
+
+  const row = (label, key) =>
+    `<tr><td>${label}</td><td>${stats[key].player}</td><td>${stats[key].computer}</td></tr>`;
+  $("end-stats").innerHTML =
+    `<tr><th></th><th>Lolo</th><th>${BOT.name}</th></tr>` +
+    row("Frappes réussies", "slaps") +
+    row("Frappes à tort", "misses") +
+    row("Plus gros tas ramassé", "biggest");
+
+  const secs = Math.round((Date.now() - stats.start) / 1000);
+  const duration = `${Math.floor(secs / 60)} min ${String(secs % 60).padStart(2, "0")} s`;
+  $("end-meta").textContent = `${stats.played} cartes posées · ${duration}`;
+}
+
 // ---------- Logique de partie ----------
 
-function endGame(reason) {
+function endGame(winner, reason) {
   gameOver = true;
   clearTimeout(botPlayTimer);
   clearTimeout(botSlapTimer);
   clearTimeout(collectTimer);
-  say(`Fin de partie : ${reason}`);
+  say(`Fin de partie : ${winner === "player" ? "tu gagnes !" : "tu perds."}`);
+  showEndScreen(winner, reason);
+  if (winner === "player") sounds.win();
+  else sounds.lose();
   render();
 }
 
@@ -94,9 +132,8 @@ function endGame(reason) {
 function checkEnd() {
   if (gameOver || !state.turn || getSlapType(state.pile) !== null) return false;
   if (state.hands[state.turn].length > 0) return false;
-  endGame(state.turn === "player"
-    ? "tu n'as plus de cartes, tu perds."
-    : `${BOT.name} n'a plus de cartes, tu gagnes !`);
+  if (state.turn === "player") endGame("computer", "Tu n'as plus de cartes.");
+  else endGame("player", `${BOT.name} n'a plus de cartes.`);
   return true;
 }
 
@@ -107,9 +144,9 @@ function scheduleBotTurn() {
   if (getSlapType(state.pile) !== null) return; // une combinaison est sur le tas : le bot attend de taper
   botPlayTimer = setTimeout(() => {
     const result = playCard(state);
-        if (!result) return endGame(`${BOT.name} n'a plus de cartes, tu gagnes !`);
+    if (!result) return endGame("player", `${BOT.name} n'a plus de cartes.`);
     say(`${BOT.name} pose ${result.card.rank}${result.card.suit}`);
-    afterCardPlayed();
+    afterCardPlayed(result);
   }, BOT.playDelay);
 }
 
@@ -120,26 +157,38 @@ function scheduleCollect() {
   collectTimer = setTimeout(() => {
     const result = collectPile(state);
     if (!result) return;
+    recordWin(result.winner, result.won);
+    flyPile($("pile"), deckOf(result.winner)); // avant render(), tant que le tas est encore affiché
+    sounds.collect();
     say(`${nameOf(result.winner)} ramasse le tas (+${result.won} cartes)`);
-    if (result.winner === "computer") showToast("Cheh", "cheh");
+    if (result.winner === "computer") showToast("eheh", "cheh");
     render();
+    pulse(deckOf(result.winner), "bump");
     scheduleBotTurn();
   }, COLLECT_DELAY);
 }
 
-function scheduleBotSlap() {
+// Le bot tape quand il voit une combinaison. Juste après une carte posée (canMiss),
+// il peut aussi se tromper et taper alors qu'il n'y a rien, selon le mode.
+function scheduleBotSlap(canMiss = false) {
   clearTimeout(botSlapTimer);
-  if (gameOver || getSlapType(state.pile) === null) return;
+  if (gameOver || state.pile.length === 0) return;
+  const hasCombo = getSlapType(state.pile) !== null;
+  if (!hasCombo && !(canMiss && Math.random() < BOT.mistakeChance)) return;
   botSlapTimer = setTimeout(() => {
-    // Le bot ne tape que s'il y a toujours une combinaison à ce moment-là
-    if (gameOver || getSlapType(state.pile) === null) return;
+    // Pour une vraie frappe, le bot vérifie que la combinaison est toujours là
+    if (gameOver || (hasCombo && getSlapType(state.pile) === null)) return;
     handleSlap("computer");
   }, randomBetween(BOT.minReaction, BOT.maxReaction));
 }
 
-function afterCardPlayed() {
-  scheduleBotSlap();
+function afterCardPlayed(result) {
+  stats.played++;
+  if (figureCost(result.card) > 0) sounds.figure();
+  else sounds.play();
+  scheduleBotSlap(true);
   render();
+  dealIn($("pile").lastElementChild, deckOf(result.who));
   scheduleCollect();
   scheduleBotTurn();
 }
@@ -152,9 +201,17 @@ function handleSlap(who) {
   clearTimeout(botSlapTimer);
   if (result.ok) {
     clearTimeout(collectTimer); // la frappe annule le ramassage prévu
+    stats.slaps[who]++;
+    recordWin(who, result.won);
+    flyPile($("pile"), deckOf(who)); // avant render(), tant que le tas est encore affiché
+    sounds.slap();
     if (who === "computer") showToast("noob", "noob");
-  } else if (who === "player") {
-    showToast("Gros nullos", "nullos");
+  } else {
+    stats.misses[who]++;
+    sounds.miss();
+    pulse(deckOf(who), "shake");
+    if (who === "player") showToast("Loïïïïïse", "nullos");
+    else showToast("Raté !", "rate");
   }
   say(
     result.ok
@@ -162,6 +219,7 @@ function handleSlap(who) {
       : `${nameOf(who)} ${who === "player" ? "tapes" : "tape"} à tort : pénalité`
   );
   render();
+  if (result.ok) pulse(deckOf(who), "bump");
   scheduleBotSlap();
   scheduleBotTurn();
 }
@@ -169,16 +227,32 @@ function handleSlap(who) {
 function playerPlay() {
   if (gameOver || state.turn !== "player") return;
   const result = playCard(state);
-  if (!result) return endGame("tu n'as plus de cartes, tu perds.");
+  if (!result) return endGame("computer", "Tu n'as plus de cartes.");
   say(`Tu poses ${result.card.rank}${result.card.suit}`);
-  afterCardPlayed();
+  afterCardPlayed(result);
+}
+
+// Nouvelle partie sans recharger la page : le mode et les options sont conservés
+function restart() {
+  clearTimeout(botPlayTimer);
+  clearTimeout(botSlapTimer);
+  clearTimeout(collectTimer);
+  Object.assign(state, newGame());
+  stats = newStats();
+  gameOver = false;
+  say("Pose ta carte pour commencer.");
+  render();
 }
 
 // ---------- Commandes ----------
 
+// Le son ne peut démarrer qu'après une action du joueur
+document.addEventListener("pointerdown", unlockAudio);
+
 document.addEventListener("keydown", (e) => {
   if (e.code !== "Enter" && e.code !== "Space") return;
   e.preventDefault();
+  unlockAudio();
   if (e.repeat) return; // touche maintenue enfoncée : on ne compte qu'un seul appui
   if (e.code === "Enter") {
     if (gameOver) restart();
@@ -193,21 +267,22 @@ $("play-btn").addEventListener("click", (e) => {
   playerPlay();
 });
 
-// Nouvelle partie sans recharger la page : le mode et les options sont conservés
-function restart() {
-  clearTimeout(botPlayTimer);
-  clearTimeout(botSlapTimer);
-  clearTimeout(collectTimer);
-  Object.assign(state, newGame());
-  gameOver = false;
-  say("Pose ta carte pour commencer.");
-  render();
-}
-
 $("restart-btn").addEventListener("click", (e) => {
   e.currentTarget.blur();
   restart();
 });
+
+const muteBtn = $("mute-btn");
+function renderMute() {
+  muteBtn.textContent = isMuted() ? "🔇" : "🔊";
+  muteBtn.setAttribute("aria-label", isMuted() ? "Activer le son" : "Couper le son");
+}
+muteBtn.addEventListener("click", (e) => {
+  setMuted(!isMuted());
+  renderMute();
+  e.currentTarget.blur();
+});
+renderMute();
 
 $("suit-mode").addEventListener("change", (e) => {
   settings.sameSuit = e.target.checked;
